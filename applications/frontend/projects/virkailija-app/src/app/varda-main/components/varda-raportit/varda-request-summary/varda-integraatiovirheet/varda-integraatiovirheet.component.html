@@ -1,0 +1,152 @@
+<main class="integraatiovirheet-section">
+  <div class="varda-info"
+    [innerHTML]="i18n.integraatiovirheet_instructions | translateMarkdown">
+  </div>
+
+  <form class="integraatiovirheet-form">
+    <div class="row">
+      <div class="col-12">
+        <label class="oph-bold">{{i18n.tiedonsiirrot_yhteenveto_date | translate}}</label>
+        <div class="varda-date-range-container">
+          <div class="row-custom varda-date-range-row">
+            <div class="col-6">
+              <app-varda-datepicker #summaryDateAfter="ngModel"
+                name="filterSummaryDateAfter"
+                [(ngModel)]="searchFilter.summary_date_after"
+                [required]="false">
+              </app-varda-datepicker>
+              @if (summaryDateAfter.invalid) {
+                <div aria-live="assertive"
+                  class="varda-error-message-block"
+                  role="alert">
+                  <p>{{i18n.katsele_tietoja_error_date_format | translate}}</p>
+                </div>
+              }
+            </div>
+            <span class="varda-date-range-dash">–</span>
+            <div class="col-6">
+              <app-varda-datepicker #summaryDateBefore="ngModel"
+                name="filterSummaryDateBefore"
+                [(ngModel)]="searchFilter.summary_date_before"
+                [required]="false">
+              </app-varda-datepicker>
+              @if (summaryDateBefore.invalid) {
+                <div aria-live="assertive"
+                  class="varda-error-message-block"
+                  role="alert">
+                  <p>{{i18n.katsele_tietoja_error_date_format | translate}}</p>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-auto margin-top">
+        <button class="varda-button varda-icon-button search-button"
+          type="button"
+          (click)="getIntegraatiovirheet()"
+          [disabled]="(isLoading | async) || summaryDateAfter.invalid || summaryDateBefore.invalid">
+          <mat-icon alt="">search</mat-icon>
+          {{i18n.search | translate}}
+        </button>
+      </div>
+    </div>
+  </form>
+
+  @if (report) {
+    @if (report.organisaatiot?.length) {
+      <div class="table-responsive margin-top">
+        <table mat-table
+          [dataSource]="report.organisaatiot"
+          multiTemplateDataRows>
+          <ng-container matColumnDef="organisaatio">
+            <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_organisaatio | translate }}</th>
+            <td mat-cell *matCellDef="let instance">
+              {{ instance.vakajarjestaja_nimi }} ({{ instance.vakajarjestaja_oid }})
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="lahdejarjestelmat">
+            <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_lahdejarjestelmat | translate }}</th>
+            <td mat-cell *matCellDef="let instance">
+              @if (instance.lahdejarjestelmat?.length) {
+                @for (lahdejarjestelma of instance.lahdejarjestelmat; track lahdejarjestelma; let last = $last) {
+                  {{ lahdejarjestelma | koodisto: { koodisto: koodistoEnum.lahdejarjestelma, format: 'long' } | async }}@if (!last) {, }
+                }
+              } @else {
+                –
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="failedCount">
+            <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_failed_count | translate }}</th>
+            <td mat-cell *matCellDef="let instance" class="oph-red">{{ instance.failed_count }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="expandedDetail">
+            <td mat-cell *matCellDef="let instance" [attr.colspan]="displayedColumns.length">
+              <div class="table-hidden-row-detail"
+                [class.detail-expanded]="instance === expandedInstance">
+                @if (instance.virheet_laskettu_pyynnoista < instance.failed_count) {
+                  <p>{{ i18n.integraatiovirheet_virheet_rajattu | translate: { count: instance.virheet_laskettu_pyynnoista } }}</p>
+                }
+                <div class="table-responsive">
+                  <table mat-table [dataSource]="instance.virheet">
+                    <ng-container matColumnDef="requestMethod">
+                      <th mat-header-cell *matHeaderCellDef>{{ i18n.request_summary_request_method | translate }}</th>
+                      <td mat-cell *matCellDef="let virhe">{{ virhe.request_method }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="endpoint">
+                      <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_endpoint | translate }}</th>
+                      <td mat-cell *matCellDef="let virhe">{{ virhe.request_url_simple }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="errorCode">
+                      <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_error_code | translate }}</th>
+                      <td mat-cell *matCellDef="let virhe"
+                        [matTooltip]="virhe.kuvaus || virhe.http_status_kuvaus">{{ virhe.error_code }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="kentta">
+                      <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_kentta | translate }}</th>
+                      <td mat-cell *matCellDef="let virhe">{{ virhe.kentta ?? '–' }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="count">
+                      <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_count | translate }}</th>
+                      <td mat-cell *matCellDef="let virhe">{{ virhe.count }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="first">
+                      <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_first | translate }}</th>
+                      <td mat-cell *matCellDef="let virhe">{{ virhe.first_timestamp | vardaDateMinutes }}</td>
+                    </ng-container>
+                    <ng-container matColumnDef="last">
+                      <th mat-header-cell *matHeaderCellDef>{{ i18n.integraatiovirheet_last | translate }}</th>
+                      <td mat-cell *matCellDef="let virhe">{{ virhe.last_timestamp | vardaDateMinutes }}</td>
+                    </ng-container>
+
+                    <tr mat-header-row *matHeaderRowDef="displayedHiddenColumns"></tr>
+                    <tr mat-row *matRowDef="let row; columns: displayedHiddenColumns;"></tr>
+                  </table>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns;"
+            class="table-hidden-row-parent"
+            [class.row-expanded]="expandedInstance === row"
+            (click)="expandedInstance = expandedInstance === row ? null : row"></tr>
+          <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="table-hidden-row"></tr>
+        </table>
+      </div>
+    } @else {
+      <p class="margin-top">{{ i18n.integraatiovirheet_no_results | translate }}</p>
+    }
+  }
+
+  @if (isLoading | async) {
+    <mat-progress-bar
+      mode="indeterminate"
+      color="accent"></mat-progress-bar>
+  }
+
+  <app-varda-error-field [errors]="errors"></app-varda-error-field>
+</main>

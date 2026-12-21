@@ -1,0 +1,22 @@
+.mat-mdc-snack-bar-container {
+  max-width: 90vw;
+}
+
+.timeout {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Fallbacks: huoltaja-app doesn't define --black/--white. */
+.timeout .timeout-action {
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  color: var(--black, #2a2a2a);
+  background-color: var(--white, #fff);
+  border: none;
+  padding: 0.5em 1em;
+  border-radius: 2px;
+}
